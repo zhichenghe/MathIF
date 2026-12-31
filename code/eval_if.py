@@ -5,6 +5,7 @@ import json
 from prime_math import compute_score
 
 from constraint_registry import INSTRUCTION_DICT
+from response_parser import extract_final_answer
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--hypothesis_path', type=str)
@@ -65,25 +66,8 @@ for line1,line2 in zip(open(args.hypothesis_path).readlines(), open(args.data_pa
         hypothesis = json.loads(line1)["response"]
     if isinstance(hypothesis,list):
         hypothesis = hypothesis[0]
-    has_end_think = '</think>' in hypothesis
-    has_start_think = '<think>' in hypothesis
+    hypothesis = extract_final_answer(hypothesis, args.delimiter)
 
-    think = hypothesis
-    if has_end_think:
-        think = think.split("</think>")[0]
-    if '<think>' in think:
-        think = think.split('<think>')[1]
-    
-    if '<think>' in hypothesis:
-        hypothesis = hypothesis.split('<think>')[1]
-    if '</think>' in hypothesis:
-        hypothesis = hypothesis.split('</think>')[1]
-    if '<answer>' in hypothesis:
-        hypothesis = hypothesis.split('<answer>')[1]
-    if '</answer>' in hypothesis:
-        hypothesis = hypothesis.split('</answer>')[0] 
-
-    
     data = json.loads(line2)
     if not ("noconstraint" in args.hypothesis_path):
         is_follow_list = test_instruction_following_strict(
@@ -99,7 +83,7 @@ for line1,line2 in zip(open(args.hypothesis_path).readlines(), open(args.data_pa
         strict.append(1)
         loose.append(1)
 
-    if compute_score(hypothesis, data['answer'])[0]:
+    if hypothesis.strip() and compute_score(hypothesis, data['answer'])[0]:
         correct.append(1)
     else:
         correct.append(0)
