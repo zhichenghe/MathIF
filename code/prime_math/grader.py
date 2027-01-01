@@ -222,20 +222,17 @@ def math_equal(prediction: Union[bool, float, str],
     reference = str(reference).strip()
     prediction = str(prediction).strip()
 
-    ## deal with [], (), {}
     prediction = format_intervals(prediction)
 
-    pred_str, ref_str = prediction, reference
-    if (prediction.startswith("[") and prediction.endswith("]") and
-            not reference.startswith("(")) or (prediction.startswith("(") and prediction.endswith(")") and
-                                               not reference.startswith("[")):
-        pred_str = pred_str.strip("[]()")
-        ref_str = ref_str.strip("[]()")
-    for s in ["{", "}", "(", ")"]:
-        ref_str = ref_str.replace(s, "")
-        pred_str = pred_str.replace(s, "")
-    if pred_str == ref_str:
+    # Allow an optional wrapper around the whole answer. Removing internal
+    # delimiters would equate (1+2)*3 with 1+2*3 or merge LaTeX arguments.
+    if prediction == reference:
         return True
+    if not reference.startswith("(") and prediction == "[" + reference + "]":
+        return True
+    for left, right in [("(", ")"), ("{", "}")]:
+        if prediction == left + reference + right or reference == left + prediction + right:
+            return True
 
     ## [a, b] vs. [c, d], return a==c and b==d
     if (prediction and reference and prediction[0] in "([" and prediction[-1] in ")]" and
